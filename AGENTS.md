@@ -76,7 +76,7 @@ People describe the outcome. Agents open the Linear issue, then the matching Git
 
 When the decisions are already made and the work spans several sessions, `/to-spec` records them as one parent issue, then `/to-tickets` splits that parent into vertical slices. A change that fits one session stays one implementation issue. Both skills publish through `open-linear-issue`.
 
-The product goal is a bug-free multiplayer game plus a solo puzzle mode: solving puzzles earns XP, levels, and unlockable advancements; ranked matchmaking; a beginner course; timed puzzle leaderboards; daily quests; three board sizes; puzzle levels. Later: AI coaching and AI review.
+The product goal is a bug-free multiplayer game plus a solo game against ai powered bot, or puzzle mode: solving puzzles earns XP, levels, and unlockable advancements; ranked matchmaking; a beginner course; timed puzzle leaderboards; daily quests; three board sizes; puzzle levels. Later: AI coaching and AI review.
 
 Each task starts in its own worktree:
 
@@ -109,3 +109,13 @@ Finish the current pull request before starting the next issue. A clean review i
 7. When the review is clean and the body/discussion evidence is current, run `node scripts/merge-pr.mjs <PR-number>`. Never bypass a failed evidence check. Then `git fetch origin` and select the next issue.
 
 An `examples` issue uses `.cursor/skills/prototype/SKILL.md`. `.cursor/skills/retro/SKILL.md` lists environment suggestions after the run ends. Those suggestions are not filed during the loop.
+
+# Issue Resolution Checklist
+
+- Create relevant tests
+- Verify new and previous tests pass
+- For visible changes, include screenshots in the pull request description
+
+## Screenshot delivery
+
+Add a **Screenshots** section to the pull request description and embed the PNGs with descriptive alt text. Use GitHub's attachment URL when available. If an attachment cannot be published, save the PNGs under `docs/screenshots/`, commit them to the PR branch, and embed links to the images at that commit. Check the final PR description for the image links. If capture or publication is blocked, record the specific failure in the PR description.
