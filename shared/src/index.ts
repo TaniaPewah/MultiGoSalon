@@ -124,12 +124,32 @@ export interface SalonState {
   queueSize: number;
 }
 
+export type TsumegoDifficulty = 'intro' | 'easy' | 'medium' | 'intermediate' | 'hard';
+
 export interface TsumegoSummary {
   id: string;
   title: string;
   description: string;
-  difficulty: 'intro' | 'easy' | 'medium' | 'intermediate' | 'hard';
+  difficulty: TsumegoDifficulty;
   size: number;
+}
+
+/** Where a stretch of problems at one difficulty begins on the practice path. */
+export interface TierStop {
+  index: number;
+  tier: TsumegoDifficulty;
+}
+
+/** Derives the banner positions: one stop per stretch of same-tier problems, first index included. */
+export function tierStops(problems: { difficulty: TsumegoDifficulty }[]): TierStop[] {
+  const stops: TierStop[] = [];
+  let current: TsumegoDifficulty | null = null;
+  problems.forEach((problem, index) => {
+    if (problem.difficulty === current) return;
+    stops.push({ index, tier: problem.difficulty });
+    current = problem.difficulty;
+  });
+  return stops;
 }
 
 export type PracticeStatus = 'solving' | 'solved' | 'failed';

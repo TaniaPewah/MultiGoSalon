@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { colorToSign } from '@multigo/shared';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { colorToSign, tierStops, type TsumegoDifficulty } from '@multigo/shared';
 import { Avatar } from '../components/Avatar';
 import { GoBoard } from '../components/GoBoard';
 import { useStore } from '../store';
@@ -12,6 +12,15 @@ export function PracticeView() {
   const next = currentIndex >= 0 && currentIndex < problems.length - 1 ? problems[currentIndex + 1] : null;
   const nextUnsolved = problems.findIndex((p) => !solvedIds.includes(p.id));
   const standingIndex = nextUnsolved === -1 ? Math.max(problems.length - 1, 0) : nextUnsolved;
+
+  const tierCopy: Record<TsumegoDifficulty, string> = {
+    intro: 'The meadow — an introduction',
+    easy: 'The easy slopes',
+    medium: 'The medium rocks',
+    intermediate: 'The intermediate ridge',
+    hard: 'The hard summit',
+  };
+  const tierByIndex = new Map(tierStops(problems).map((stop) => [stop.index, stop.tier]));
 
   useEffect(() => {
     if (practice?.status !== 'solved') return;
@@ -49,7 +58,9 @@ export function PracticeView() {
               const playable = i === nextUnsolved;
               const solved = solvedIds.includes(p.id);
               return (
-                <li key={p.id} className="path__stop">
+                <Fragment key={p.id}>
+                  {tierByIndex.has(i) && <div className="path__tier">{tierCopy[tierByIndex.get(i)!]}</div>}
+                  <li className="path__stop">
                   <button
                     className={['path__node', playable ? 'problem--active' : '', solved ? 'path__node--solved' : ''].join(' ')}
                     onClick={() => {
@@ -62,7 +73,8 @@ export function PracticeView() {
                     {i === standingIndex && me ? <Avatar character={me.character} size={32} /> : i + 1}
                   </button>
                   <span className="path__label">{p.title}</span>
-                </li>
+                  </li>
+                </Fragment>
               );
             })}
           </ol>
