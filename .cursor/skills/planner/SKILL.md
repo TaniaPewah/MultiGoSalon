@@ -26,8 +26,10 @@ gh issue list --repo TaniaPewah/MultiGoSalon --state open --limit 100 \
 ```
 
 A source issue is an open issue with **none** of these labels: `ready for
-build`, `planned`, `building`. Skip pull requests. Stop the pass after 10 new
-plans.
+build`, `planned`, `building`. Skip pull requests. Skip issues labeled
+`exploration`, `examples`, or `later`: a report has no pull request to plan,
+and a `later` feature stays parked until a person removes the label. Stop the
+pass after 10 new plans.
 
 ## Write the plan
 
@@ -57,7 +59,11 @@ For each source issue, in ascending number order:
 3. Label the plan issue `ready for build`, and label the source issue
    `planned`.
 4. Comment on the source issue with the plan issue URL, so the requestor can
-   read the plan before any code exists.
+   read the plan before any code exists, then **close the source issue**:
+   the full implementation plan now carries the work, so the original issue
+   would otherwise sit open forever. The plan body still ends with
+   `Plan for #<N>.`, and the build's pull request closes the plan issue when
+   it merges.
 
 ## Stop conditions
 

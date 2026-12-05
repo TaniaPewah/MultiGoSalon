@@ -100,7 +100,7 @@ node scripts/agent-log.mjs <agent> "<one-line summary>" [--task <task>] [--statu
 
 ## Planner — hourly, `.cursor/skills/planner/SKILL.md`
 
-For every open GitHub issue that has no detailed implementation plan yet, the planner opens a plan issue — `[Plan] #<N> <title>` — labeled `ready for build`. The plan is built on Clean Code (Robert C. Martin) and the product goal above and names real files, an ordered task list, and a test plan. The source issue gets the label `planned`. The planner never writes code and never merges.
+For every open GitHub issue that has no detailed implementation plan yet, the planner opens a plan issue — `[Plan] #<N> <title>` — labeled `ready for build`. The plan is built on Clean Code (Robert C. Martin) and the product goal above and names real files, an ordered task list, and a test plan. The source issue gets the label `planned` and is closed: the plan issue carries the work from there. The planner never writes code and never merges.
 
 ## Builder — hourly, `.cursor/skills/builder/SKILL.md`
 
