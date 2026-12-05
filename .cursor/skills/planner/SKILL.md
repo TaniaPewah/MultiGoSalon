@@ -56,8 +56,9 @@ For each source issue, in ascending number order:
    - **Visible changes** — name the screenshots the pull request must embed
      (per the Issue Resolution Checklist), or "none".
    - `Plan for #<N>.` on the last line.
-3. Label the plan issue `ready for build`, and label the source issue
-   `planned`.
+3. Label the plan issue `ready for build` — plus `human required` when the
+   plan carries an unmet "Needs from a person" section, so the builder skips
+   it until the label is removed — and label the source issue `planned`.
 4. Comment on the source issue with the plan issue URL, so the requestor can
    read the plan before any code exists, then **close the source issue**:
    the full implementation plan now carries the work, so the original issue

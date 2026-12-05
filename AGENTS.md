@@ -100,11 +100,11 @@ node scripts/agent-log.mjs <agent> "<one-line summary>" [--task <task>] [--statu
 
 ## Planner — hourly, `.cursor/skills/planner/SKILL.md`
 
-For every open GitHub issue that has no detailed implementation plan yet, the planner opens a plan issue — `[Plan] #<N> <title>` — labeled `ready for build`. The plan is built on Clean Code (Robert C. Martin) and the product goal above and names real files, an ordered task list, and a test plan. The source issue gets the label `planned` and is closed: the plan issue carries the work from there. The planner never writes code and never merges.
+For every open GitHub issue that has no detailed implementation plan yet, the planner opens a plan issue — `[Plan] #<N> <title>` — labeled `ready for build`, and additionally `human required` when the work needs a person's input (credentials, a service, a decision). The plan is built on Clean Code (Robert C. Martin) and the product goal above and names real files, an ordered task list, and a test plan. The source issue gets the label `planned` and is closed: the plan issue carries the work from there. The planner never writes code and never merges.
 
 ## Builder — hourly, `.cursor/skills/builder/SKILL.md`
 
-For the lowest-numbered issue labeled `ready for build` with no open pull request, the builder labels it `building`, cuts its worktree, and implements the plan test-first. When every acceptance criterion is met and `npm test` passes, it opens the pull request — body with `Fixes #N` and the required "Steps on the pull request" — and labels the pull request `ready for review`. The builder never merges. A `changes requested` pull request gets a new commit on the same branch and goes back to `ready for review`.
+For the lowest-numbered issue labeled `ready for build` with no open pull request, the builder labels it `building`, cuts its worktree, and implements the plan test-first. It skips an issue labeled `human required` — work that needs a person's input — and skips one whose plan depends on a plan not yet merged; review fixes ("changes requested") come first. When every acceptance criterion is met and `npm test` passes, it opens the pull request — body with `Fixes #N` and the required "Steps on the pull request" — and labels the pull request `ready for review`. The builder never merges. A `changes requested` pull request gets a new commit on the same branch and goes back to `ready for review`.
 
 ## Pull-request reviewer — hourly, `.cursor/skills/pr-reviewer/SKILL.md`
 

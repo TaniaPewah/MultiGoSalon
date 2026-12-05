@@ -16,9 +16,25 @@ Do exactly one pass per run. Never merge.
 ## Pick the work
 
 1. List open issues labeled `ready for build`; skip any that also has
-   `building`. Take the lowest number that has no open pull request.
+   `building` or `human required`, and skip one whose plan names an
+   unmerged dependency in its "Depends on" section. Take the lowest number
+   that has no open pull request.
 2. Label it `building` immediately. If the labelling fails two times, log the
    failure and stop the pass rather than risk two builders on one issue.
+
+## Blocked on a person
+
+The builder never invents a credential and never stubs an external service.
+Label the issue `human required` when:
+
+- the plan carries an unmet "Needs from a person" section, or
+- a build step needs a credential, a config value, or a service a person
+  must arrange (OAuth client, mail transport, model key, deployment secret).
+
+Then comment exactly what is needed and where it goes, log the entry with
+`--status fail`, and stop the pass. A person removes the label once the input
+exists; the next hourly pass resumes the issue. Never print or log the secret
+itself — name where it belongs, not its value.
 
 ## Fix a review disagreement (first priority)
 
