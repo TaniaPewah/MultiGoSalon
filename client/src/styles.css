@@ -955,6 +955,11 @@ select {
   background: #ffd3d7;
   color: #8a2f4a;
 }
+.practice__congrats {
+  color: var(--ink, #22323f);
+  font-size: 1.05rem;
+  margin-bottom: 0.5rem;
+}
 .practice__empty {
   text-align: center;
   padding: 3rem 1rem;
