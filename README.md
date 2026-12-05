@@ -1,6 +1,6 @@
 # multiGO
 
-A small real-time multiplayer **Go** (baduk / weiqi) salon, in the spirit of the online Go client from *Hikaru no Go*: a pastel 2D room where you walk around as a sloth, a shark or a jellyfish, sit down at a table or hit **Find game**, and play Go against another connected player with a server-side clock. A built-in **Practice** mode offers classic life-and-death (tsumego) problems you can solve solo.
+A small real-time multiplayer **Go** (baduk / weiqi) salon, in the spirit of the online Go client from *Hikaru no Go*: a pastel 2D room where you walk around as a sloth, a shark or a jellyfish, sit down at a table or hit **Find game**, and play Go against another connected player with a server-side clock. The salon floor holds 12 tables (every board size and clock preset), with potted plants along the walls and a fish tank in the corner. A built-in **Practice** mode offers classic life-and-death (tsumego) problems you can solve solo.
 
 There is no database and no accounts. Ratings and finished games are stored in a JSON file on the server (`MULTIGO_STORE`, default `data/salon.json`). A restart keeps those records. A game that was still in progress is not resumed.
 

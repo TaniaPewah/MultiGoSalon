@@ -1,5 +1,6 @@
 import {
   TIME_CONTROL_PRESETS,
+  type BoardSize,
   type Character,
   type GameSettings,
   type PlayerInfo,
@@ -9,8 +10,8 @@ import {
   type SalonTable,
 } from '@multigo/shared';
 
-export const SALON_WIDTH = 960;
-export const SALON_HEIGHT = 560;
+export const SALON_WIDTH = 1160;
+export const SALON_HEIGHT = 1030;
 
 /** Offset of the two seats relative to a table centre. */
 export const SEAT_OFFSETS: [number, number][] = [
@@ -21,16 +22,44 @@ export const SEAT_OFFSETS: [number, number][] = [
 /** Walk this close to a table with a live game to start spectating. */
 export const SPECTATE_RADIUS = 100;
 
+/** Column and row centre x/y values of the grid the floor places tables on. */
+const TABLE_COLUMNS = [230, 580, 930];
+const TABLE_ROWS = [170, 400, 630, 860];
+
+/**
+ * The floor plan: one slot per table, walked row by row. Each slot picks a
+ * board size and a time preset so the twelve tables cover every combination
+ * once, then repeat the salon's original four settings as the last row.
+ */
+const FLOOR_PLAN: { size: BoardSize; preset: 0 | 1 | 2 }[] = [
+  { size: 9, preset: 0 },
+  { size: 9, preset: 1 },
+  { size: 9, preset: 2 },
+  { size: 13, preset: 0 },
+  { size: 13, preset: 1 },
+  { size: 13, preset: 2 },
+  { size: 19, preset: 0 },
+  { size: 19, preset: 1 },
+  { size: 19, preset: 2 },
+  { size: 9, preset: 0 },
+  { size: 13, preset: 1 },
+  { size: 19, preset: 2 },
+];
+
 function makeTables(): SalonTable[] {
-  const blitz = TIME_CONTROL_PRESETS[0].control;
-  const normal = TIME_CONTROL_PRESETS[1].control;
-  const long = TIME_CONTROL_PRESETS[2].control;
-  return [
-    { id: 't1', label: '9×9 · Blitz', x: 230, y: 170, seats: [null, null], settings: { size: 9, timeControl: blitz }, gameId: null },
-    { id: 't2', label: '9×9 · Normal', x: 730, y: 170, seats: [null, null], settings: { size: 9, timeControl: normal }, gameId: null },
-    { id: 't3', label: '13×13 · Normal', x: 230, y: 400, seats: [null, null], settings: { size: 13, timeControl: normal }, gameId: null },
-    { id: 't4', label: '19×19 · Long', x: 730, y: 400, seats: [null, null], settings: { size: 19, timeControl: long }, gameId: null },
-  ];
+  return FLOOR_PLAN.map((slot, i) => {
+    const preset = TIME_CONTROL_PRESETS[slot.preset];
+    const clockName = preset.label.split(' ')[0];
+    return {
+      id: `t${i + 1}`,
+      label: `${slot.size}×${slot.size} · ${clockName}`,
+      x: TABLE_COLUMNS[i % TABLE_COLUMNS.length],
+      y: TABLE_ROWS[Math.floor(i / TABLE_COLUMNS.length)],
+      seats: [null, null],
+      settings: { size: slot.size, timeControl: preset.control },
+      gameId: null,
+    };
+  });
 }
 
 export class Salon {
