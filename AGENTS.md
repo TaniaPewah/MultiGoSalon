@@ -68,7 +68,7 @@ When a change needs a before screenshot and an after screenshot, commit both ima
 - Test multiple cases that check the same root cause.
 - Prefer integration tests over unit tests. Add a Playwright spec in `tests/` and run it with `npm test`.
 
-`npm test` runs the issue-selection tests, the server Vitest suite, and the Playwright spec in `tests/`.
+`npm test` runs the script tests under `scripts/`, the server Vitest suite, and the Playwright specs in `tests/`.
 
 # How We Open Work
 
