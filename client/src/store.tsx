@@ -36,6 +36,7 @@ interface Store {
   game: TimedGameState | null;
   practice: PracticeState | null;
   problems: TsumegoSummary[];
+  solvedPersisted: string[];
   toasts: Toast[];
   /** Epoch ms when the server grace hold ends, or null while the socket is up. */
   reconnectUntil: number | null;
@@ -110,6 +111,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [game, setGame] = useState<TimedGameState | null>(null);
   const [practice, setPractice] = useState<PracticeState | null>(null);
   const [problems, setProblems] = useState<TsumegoSummary[]>([]);
+  const [solvedPersisted, setSolvedPersisted] = useState<string[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [reconnectUntil, setReconnectUntil] = useState<number | null>(null);
   const [restarted, setRestarted] = useState(false);
@@ -198,7 +200,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setGame({ state, receivedAt: Date.now() });
     };
     const onGameError = (err: GameError) => pushToast(err.message);
-    const onPracticeList = (list: TsumegoSummary[]) => setProblems(list);
+    const onPracticeList = (payload: { problems: TsumegoSummary[]; solvedProblemIds: string[] }) => {
+      setProblems(payload.problems);
+      setSolvedPersisted(payload.solvedProblemIds);
+    };
     const onPracticeState = (state: PracticeState) => {
       const prev = lastPracticeRef.current;
       if (prev && prev.problemId === state.problemId && state.moveCount > prev.moveCount) {
@@ -354,7 +359,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [me],
   );
 
-  const value: Store = { view, connected, me, salon, queue, game, practice, problems, toasts, reconnectUntil, restarted, actions };
+  const value: Store = { view, connected, me, salon, queue, game, practice, problems, solvedPersisted, toasts, reconnectUntil, restarted, actions };
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 

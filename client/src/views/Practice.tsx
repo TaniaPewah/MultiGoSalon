@@ -5,9 +5,13 @@ import { GoBoard } from '../components/GoBoard';
 import { useStore } from '../store';
 
 export function PracticeView() {
-  const { me, problems, practice, actions } = useStore();
+  const { me, problems, practice, solvedPersisted, actions } = useStore();
   const listRef = useRef<HTMLOListElement>(null);
   const [solvedIds, setSolvedIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!solvedPersisted.length) return;
+    setSolvedIds((ids) => [...new Set([...ids, ...solvedPersisted])]);
+  }, [solvedPersisted]);
   const currentIndex = practice ? problems.findIndex((p) => p.id === practice.problemId) : -1;
   const next = currentIndex >= 0 && currentIndex < problems.length - 1 ? problems[currentIndex + 1] : null;
   const nextUnsolved = problems.findIndex((p) => !solvedIds.includes(p.id));
