@@ -12,7 +12,10 @@ const [agent, summary, ...rest] = args;
 
 function option(flag, fallback) {
   const i = rest.indexOf(flag);
-  return i === -1 ? fallback : rest[i + 1];
+  if (i === -1 || rest[i + 1] === undefined || rest[i + 1].startsWith("--")) {
+    return fallback;
+  }
+  return rest[i + 1];
 }
 
 if (!agent || !summary || agent.startsWith("--")) {
