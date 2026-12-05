@@ -59,8 +59,8 @@ export function PracticeView() {
               const solved = solvedIds.includes(p.id);
               return (
                 <Fragment key={p.id}>
-                  {tierByIndex.has(i) && <div className="path__tier">{tierCopy[tierByIndex.get(i)!]}</div>}
                   <li className="path__stop">
+                    {tierByIndex.has(i) && <div className="path__tier">{tierCopy[tierByIndex.get(i)!]}</div>}
                   <button
                     className={['path__node', playable ? 'problem--active' : '', solved ? 'path__node--solved' : ''].join(' ')}
                     onClick={() => {
