@@ -8,3 +8,5 @@ pr-body.md
 test-results/
 tests/artifacts/
 data/
+.agent-logs/
+.claude/scheduled_tasks.json

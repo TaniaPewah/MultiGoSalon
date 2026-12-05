@@ -68,11 +68,11 @@ When a change needs a before screenshot and an after screenshot, commit both ima
 - Test multiple cases that check the same root cause.
 - Prefer integration tests over unit tests. Add a Playwright spec in `tests/` and run it with `npm test`.
 
-`npm test` runs the issue-selection tests, the server Vitest suite, and the Playwright spec in `tests/`.
+`npm test` runs the script tests under `scripts/`, the server Vitest suite, and the Playwright specs in `tests/`.
 
 # How We Open Work
 
-People describe the outcome. Agents open the Linear issue, then the matching GitHub issue, by following `.cursor/skills/open-linear-issue/SKILL.md`. Do not open an issue by hand, and do not invent missing fields, unless autopilot mode is on (triggered by the human). Ask when maturity, audience, acceptance criteria, or scope is unclear.
+People describe the outcome. Agents open the Linear issue, then the matching GitHub issue, by following `.cursor/skills/open-linear-issue/SKILL.md`. Do not open an issue by hand, and do not invent missing fields. Ask when maturity, audience, acceptance criteria, or scope is unclear.
 
 When the decisions are already made and the work spans several sessions, `/to-spec` records them as one parent issue, then `/to-tickets` splits that parent into vertical slices. A change that fits one session stays one implementation issue. Both skills publish through `open-linear-issue`.
 
@@ -86,29 +86,35 @@ scripts/new-worktree.sh <github-issue-number>
 
 Approved queue: `docs/issue-queue.json`. The 18:00 UTC job files up to 10 unfiled `evening` items with `scripts/open-evening-issues.mjs`.
 
-# Autopilot
+# Scheduled Agents
 
-Autopilot is on only when the person in this conversation explicitly turns it on. `scripts/select-next-issue.mjs` prints the next open issue. This is the only copy of that order:
+Autopilot is removed. Four scheduled agents (registered as durable scheduled tasks) drive the flow. Each run does exactly one pass, reads its skill in `.cursor/skills/` first, and follows `AGENTS.md` as written here. No scheduled agent merges a pull request — a person merges.
 
-- Skip `later`. Skip an issue whose `Blocked by` line names an issue that is still open. Skip an issue that already has an open pull request.
-- `implementation` and `spec` are the code pool. A `spec` issue is implemented, not left as a parent.
-- Order inside the code pool: `e2e`, then other `night`, then `session`. The lowest issue number wins inside a group.
-- `exploration` and `examples` are chosen only when the code pool is empty. They end as a Linear comment and have no pull request.
-- When nothing eligible is open, run `node scripts/open-evening-issues.mjs --batch evening --limit 10` once. If it opens nothing, the run ends.
+## Agent logs
 
-A `night` issue still obeys the file limits in `.cursor/skills/open-linear-issue/reference.md`.
+Every scheduled agent — planner, builder, pull-request reviewer, log reviewer — appends each step to its own pair of log files under `.agent-logs/` (gitignored): `<agent>/WORK_LOG.md` holds a readable line per action, `<agent>/WORK_LOG.jsonl` one JSON object per action. Use the shared helper:
 
-Finish the current pull request before starting the next issue. A clean review is merged. An unclear decision or a third failed review is left open, and the run continues:
+```
+node scripts/agent-log.mjs <agent> "<one-line summary>" [--task <task>] [--status ok|fail] [--refs "#12,PR#34"]
+```
 
-1. Relevance check, then `scripts/new-worktree.sh <github-issue-number>`. The worktree is cut from `origin/main`.
-2. A problem found during investigation or implementation that is not this issue is filed with `.cursor/skills/open-linear-issue/SKILL.md` as its own issue, linked as a sub-issue of the current one when the tracker allows. It is not added to this pull request. Work on the current issue continues.
-3. Write the plan. If a major or unclear decision remains, `.cursor/skills/pr/SKILL.md` writes `pr-body.md` with `Fixes #N`, the command block above opens the pull request, and the decision is commented there. That pull request stays open and is not merged. Then select the next issue.
-4. Otherwise implement. A bug follows `.cursor/skills/diagnosing-bugs/SKILL.md`. Any other code issue follows `.cursor/skills/tdd/SKILL.md`. `.cursor/skills/implement/SKILL.md` drives both. Open the pull request the same way if it is not open yet.
-5. After every commit, comment on the pull request with the commit and the review from `.cursor/skills/code-review/SKILL.md`. The commit message follows "How we commit". The pull request body follows "Steps on the pull request". The review comment follows "How we review": it agrees or disagrees, and a disagreement lists the issues in the changed files.
-6. A missed acceptance criterion or an `AGENTS.md` break gets another commit and another review. After three rounds with the same blocking finding, comment that finding, leave the pull request open, and select the next issue.
-7. When the review is clean and the body/discussion evidence is current, run `node scripts/merge-pr.mjs <PR-number>`. Never bypass a failed evidence check. Then `git fetch origin` and select the next issue.
+## Planner — hourly, `.cursor/skills/planner/SKILL.md`
 
-An `examples` issue uses `.cursor/skills/prototype/SKILL.md`. `.cursor/skills/retro/SKILL.md` lists environment suggestions after the run ends. Those suggestions are not filed during the loop.
+For every open GitHub issue that has no detailed implementation plan yet, the planner opens a plan issue — `[Plan] #<N> <title>` — labeled `ready for build`, and additionally `human required` when the work needs a person's input (credentials, a service, a decision). The plan is built on Clean Code (Robert C. Martin) and the product goal above and names real files, an ordered task list, and a test plan. The source issue gets the label `planned` and is closed: the plan issue carries the work from there. The planner never writes code and never merges.
+
+## Builder — hourly, `.cursor/skills/builder/SKILL.md`
+
+For the lowest-numbered issue labeled `ready for build` with no open pull request, the builder labels it `building`, cuts its worktree, and implements the plan test-first. It skips an issue labeled `human required` — work that needs a person's input — and skips one whose plan depends on a plan not yet merged; review fixes ("changes requested") come first. When every acceptance criterion is met and `npm test` passes, it opens the pull request — body with `Fixes #N` and the required "Steps on the pull request" — and labels the pull request `ready for review`. The builder never merges. A `changes requested` pull request gets a new commit on the same branch and goes back to `ready for review`.
+
+## Pull-request reviewer — hourly, `.cursor/skills/pr-reviewer/SKILL.md`
+
+For each pull request labeled `ready for review` that has no scheduled review comment yet, the reviewer reviews the changes against the plan, the Issue Resolution Checklist, "How we review", and Clean Code, and posts one comment: agreed, or disagreed naming each issue with `file:line` and a suggested change. A disagreement removes `ready for review` and labels the pull request `changes requested`. A clean review comments agreement and labels the pull request `reviewed`; a person merges from there.
+
+## Log reviewer — nightly at 01:00, `.cursor/skills/log-reviewer/SKILL.md`
+
+The log reviewer reads the same-day entries of every agent's `WORK_LOG.md` and `WORK_LOG.jsonl`, reviews them for errors, loops or recurring repeated actions, security risks, and failed or wasteful patterns, and writes `docs/agent-reviews/YYYY-MM-DD.md` with identified problems, insights, and concrete suggestions — update a skill, the project structure or code, `AGENTS.md`, or add another scheduled flow. It commits the document to `main` directly.
+
+An `examples` issue still uses `.cursor/skills/prototype/SKILL.md`.
 
 # Issue Resolution Checklist
 
