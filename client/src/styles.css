@@ -341,17 +341,45 @@ select {
 .room__plants span {
   position: absolute;
 }
-.room__plants span:nth-child(1) {
-  left: 2%;
-  top: 4%;
+/* Placed inline by the Plant component; nothing else needed here. */
+.room__fishtank {
+  position: absolute;
+  left: 2.5%;
+  top: 22%;
+  width: clamp(4.5rem, 8vw, 7rem);
+  aspect-ratio: 3 / 2;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(126, 200, 222, 0.55));
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow: var(--shadow);
+  overflow: hidden;
 }
-.room__plants span:nth-child(2) {
-  right: 2%;
-  top: 4%;
+.room__fish {
+  position: absolute;
+  bottom: 22%;
+  left: 18%;
+  font-size: clamp(0.9rem, 1.6vw, 1.4rem);
+  animation: fish-drift 7s ease-in-out infinite alternate;
 }
-.room__plants span:nth-child(3) {
-  right: 2%;
-  bottom: 4%;
+.room__fish--slow {
+  bottom: 12%;
+  left: 46%;
+  font-size: clamp(0.8rem, 1.4vw, 1.2rem);
+  animation-duration: 11s;
+  animation-direction: alternate-reverse;
+}
+@keyframes fish-drift {
+  from {
+    transform: translateX(0) rotate(2deg);
+  }
+  to {
+    transform: translateX(28px) rotate(-4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room__fish {
+    animation: none;
+  }
 }
 .table {
   position: absolute;

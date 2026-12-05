@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BOARD_SIZES, TIME_CONTROL_PRESETS, type BoardSize, type SalonPlayer, type SalonTable } from '@multigo/shared';
 import { Avatar } from '../components/Avatar';
 import { useStore } from '../store';
@@ -9,6 +9,33 @@ const SEAT_OFFSETS: [number, number][] = [
   [62, 0],
 ];
 const STEP = 18;
+
+/** Corner plants of the room, positioned by percentage of the floor. */
+const PLANTS: { glyph: string; style: CSSProperties }[] = [
+  { glyph: '🪴', style: { left: '2%', top: '4%' } },
+  { glyph: '🌿', style: { right: '2%', top: '4%' } },
+  { glyph: '🪴', style: { right: '2%', bottom: '4%' } },
+  { glyph: '🪴', style: { left: '2%', bottom: '4%' } },
+  { glyph: '🌿', style: { left: '36%', top: '2%' } },
+  { glyph: '🌿', style: { right: '36%', bottom: '2%' } },
+];
+
+function Plant({ glyph, style }: { glyph: string; style: CSSProperties }) {
+  return (
+    <span className="room__plant" style={style}>
+      {glyph}
+    </span>
+  );
+}
+
+function FishTank() {
+  return (
+    <div className="room__fishtank" aria-hidden>
+      <span className="room__fish room__fish--slow">🐠</span>
+      <span className="room__fish">🐟</span>
+    </div>
+  );
+}
 
 export function SalonView() {
   const { me, salon, queue, actions } = useStore();
@@ -143,10 +170,11 @@ export function SalonView() {
           >
             <div className="room__rug" />
             <div className="room__plants" aria-hidden>
-              <span>🪴</span>
-              <span>🌿</span>
-              <span>🪴</span>
+              {PLANTS.map((p) => (
+                <Plant key={`${p.glyph}-${p.style.left ?? ''}-${p.style.top ?? '-'}-${p.style.bottom ?? ''}`} glyph={p.glyph} style={p.style} />
+              ))}
             </div>
+            <FishTank />
             {salon.tables.map((t) => (
               <Table
                 key={t.id}
