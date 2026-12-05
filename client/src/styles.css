@@ -835,6 +835,21 @@ select {
   border-radius: 999px;
   background: #e4d4f5;
 }
+.path__tier {
+  position: static;
+  display: block;
+  width: 100%;
+  margin: 0.4rem 0 0.3rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent-soft, #f3e8f5);
+  color: var(--accent-ink, #6d4a86);
+  text-align: center;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .path__node {
   width: 44px;
   height: 44px;
