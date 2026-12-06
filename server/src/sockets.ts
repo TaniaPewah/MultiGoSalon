@@ -11,6 +11,7 @@ import {
   type SessionResume,
 } from '@multigo/shared';
 import { GameManager } from './GameManager.js';
+import { ChatLog } from './chat.js';
 import { Salon, sanitizeCharacter, sanitizeName } from './salon.js';
 import { PracticeSession } from './practice/PracticeSession.js';
 import { findProblem, problemSummaries } from './practice/problems.js';
@@ -67,9 +68,15 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
     if (salon.get(playerId)?.status === 'queued') salon.setStatus(playerId, 'idle');
   };
 
+  const chat = new ChatLog();
+  /** Sends the chat history of a game to one socket (grace-window resume or new spectator). */
+  const replayChat = (sock: Sock, gameId: string) => {
+    for (const message of chat.log(gameId)) sock.emit('game:chat', { gameId, message });
+  };
   const games = new GameManager({
     onState: (state) => io.to(roomOf(state.id)).emit('game:state', state),
     onFinish: (game, updated) => {
+      chat.drop(game.id);
       salon.unbindGame(game.id);
       for (const color of ['black', 'white'] as const) {
         const info = updated[color];
@@ -131,6 +138,7 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
     void sock.join(roomOf(game.id));
     sock.emit('queue:status', { queued: false, waiting: queue.length });
     sock.emit('game:start', game.toState());
+    replayChat(sock, game.id);
     broadcastSalon();
   };
 
@@ -170,6 +178,7 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
     if (game) {
       void socket.join(roomOf(game.id));
       socket.emit('game:state', game.toState());
+      replayChat(socket, game.id);
       return 'game';
     }
 
@@ -178,6 +187,7 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
       if (watched) {
         void socket.join(roomOf(watched.id));
         socket.emit('game:state', watched.toState());
+        replayChat(socket, watched.id);
         return 'spectate';
       }
       session.watchGameId = null;
@@ -424,6 +434,26 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
       session.practice = null;
       if (salon.get(id)?.status === 'practice') salon.setStatus(id, 'idle');
       broadcastSalon();
+    });
+
+    socket.on('game:chat', ({ gameId, text }) => {
+      const session = requireSession();
+      const id = requirePlayerId();
+      if (!session || !id) return;
+      const gameIdStr = String(gameId || '');
+      // Members only: a player of the game or a spectator of it.
+      const playingId = games.gameOf(id)?.id;
+      const spectatorOf = session.watchGameId;
+      if (playingId !== gameIdStr && spectatorOf !== gameIdStr) {
+        socket.emit('game:error', { code: 'not-in-game', message: 'You are not part of that game.' });
+        return;
+      }
+      const res = chat.append(gameIdStr, { playerId: session.player.id, name: session.player.name }, String(text ?? ''));
+      if (!res.ok) {
+        socket.emit('game:error', res.error);
+        return;
+      }
+      io.to(roomOf(gameIdStr)).emit('game:chat', { gameId: gameIdStr, message: res.message });
     });
 
     socket.on('disconnect', () => {

@@ -1021,6 +1021,51 @@ select {
   color: #1f4e7a;
 }
 
+/* ---------- game chat ---------- */
+.game__chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: var(--shadow);
+}
+.game__chatlog {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 9rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+.game__chatlog li.mine {
+  text-align: right;
+}
+.game__chatlog li.quiet {
+  text-align: center;
+}
+.game__chatlog strong {
+  font-weight: 600;
+  margin-right: 0.25rem;
+}
+.game__chatinput input {
+  width: 100%;
+  border: 1px solid rgba(31, 78, 122, 0.25);
+  border-radius: 12px;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  background: #fff;
+  color: inherit;
+}
+.game__chatinput input:disabled {
+  background: rgba(255, 255, 255, 0.35);
+  color: var(--ink-soft, #5a6b79);
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
   .salon__body {

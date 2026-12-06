@@ -79,7 +79,7 @@ What happens when a player clicks on the board:
 4. **On failure** the server emits `game:error { code, message }` **only to the sender**, nothing is broadcast and nothing changes. The client shows the message as a toast.
 5. **Clocks** are never trusted from the client. Each snapshot carries the remaining time of both players at server time; the client counts down locally from the moment it received the snapshot and resynchronises on every new snapshot. When the server's timer fires it re-checks the clock and, if the flag fell, finishes the game and broadcasts the result – even if the player is idle.
 
-The same pattern is used for the salon (`salon:move`, `salon:sit` → server clamps/validates → `salon:state` / `salon:moved` broadcast) and for practice (`practice:move` → server validates legality and matches the solution tree → `practice:state` back to that player). Walking within 100px of a table that has a live game joins the walker to that game room as a read-only spectator; they receive the same `game:state` snapshots and cannot place stones.
+The same pattern is used for the salon (`salon:move`, `salon:sit` → server clamps/validates → `salon:state` / `salon:moved` broadcast) and for practice (`practice:move` → server validates legality and matches the solution tree → `practice:state` back to that player). Walking within 100px of a table that has a live game joins the walker to that game room as a read-only spectator; they receive the same `game:state` snapshots and cannot place stones. The live game room also carries a small chat: the two players can send short messages (server-side trimmed, last 50 kept) and spectators read along.
 
 ## Tests
 
