@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BOARD_SIZES, TIME_CONTROL_PRESETS, type BoardSize, type SalonPlayer, type SalonTable } from '@multigo/shared';
+import { BOARD_SIZES, HANDICAP_CHOICES, TIME_CONTROL_PRESETS, type BoardSize, type HandicapCount, type SalonPlayer, type SalonTable } from '@multigo/shared';
 import { Avatar } from '../components/Avatar';
 import { useStore } from '../store';
 import { isMuted, setMuted } from '../sound';
@@ -14,6 +14,7 @@ export function SalonView() {
   const { me, salon, queue, actions } = useStore();
   const [size, setSize] = useState<BoardSize>(9);
   const [preset, setPreset] = useState(TIME_CONTROL_PRESETS[1].id);
+  const [handicap, setHandicap] = useState<HandicapCount>(0);
   const [muted, setMutedState] = useState(isMuted());
   const roomRef = useRef<HTMLDivElement>(null);
   const lastSend = useRef(0);
@@ -73,7 +74,7 @@ export function SalonView() {
 
   const findGame = () => {
     const control = TIME_CONTROL_PRESETS.find((p) => p.id === preset)?.control ?? TIME_CONTROL_PRESETS[1].control;
-    actions.joinQueue({ size, timeControl: control });
+    actions.joinQueue({ size, timeControl: control, handicap });
   };
 
   const others = salon.players.filter((p) => p.id !== me.id);
@@ -110,6 +111,16 @@ export function SalonView() {
               {TIME_CONTROL_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="select-wrap">
+            <span>Handicap</span>
+            <select value={handicap} onChange={(e) => setHandicap(Number(e.target.value) as HandicapCount)} disabled={queue.queued} data-testid="handicap-select">
+              {HANDICAP_CHOICES.map((h) => (
+                <option key={h} value={h}>
+                  {h === 0 ? 'Even' : `H${h}`}
                 </option>
               ))}
             </select>

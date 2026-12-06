@@ -6,6 +6,7 @@ import {
   type PlayerInfo,
 } from '@multigo/shared';
 import { GoGame } from './game/GoGame.js';
+import { komiFor, stones } from './game/handicap.js';
 import { updateElo } from './game/rating.js';
 
 interface ManagedGame {
@@ -33,13 +34,20 @@ export class GameManager {
   constructor(private readonly events: GameManagerEvents) {}
 
   create(a: PlayerInfo, b: PlayerInfo, settings: GameSettings): GoGame {
-    const blackFirst = Math.random() < 0.5;
-    const black = blackFirst ? a : b;
-    const white = blackFirst ? b : a;
+    const handicap = settings.handicap ?? 0;
+    const handicap2to9 = handicap >= 2 ? (handicap as 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9) : null;
+    // A handicapped game gives the settings owner Black with the stones; White answers first.
+    // Even games keep komi and random colours.
+    const black = handicap2to9 ? a : Math.random() < 0.5 ? a : b;
+    const white = black === a ? b : a;
     const game = new GoGame({
       id: `g${nextGameId++}`,
       size: settings.size,
       timeControl: settings.timeControl,
+      komi: komiFor(handicap),
+      setup: handicap2to9
+        ? { black: stones(settings.size, handicap2to9), white: [], toPlay: 'white' }
+        : undefined,
       players: { black: { ...black }, white: { ...white } },
     });
     this.games.set(game.id, { game, timer: null });
