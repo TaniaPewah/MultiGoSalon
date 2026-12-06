@@ -6,6 +6,8 @@ import {
   ratingToRank,
   type ClientToServerEvents,
   type GameSettings,
+  type HandicapCount,
+  HANDICAP_CHOICES,
   type PlayerInfo,
   type ServerToClientEvents,
   type SessionResume,
@@ -462,7 +464,8 @@ function sanitizeSettings(raw: unknown): GameSettings {
   const tc = s.timeControl ?? DEFAULT_GAME_SETTINGS.timeControl;
   const mainTimeMs = clampInt(tc.mainTimeMs, 10_000, MAX_MAIN_TIME_MS, DEFAULT_GAME_SETTINGS.timeControl.mainTimeMs);
   const incrementMs = clampInt(tc.incrementMs, 0, MAX_INCREMENT_MS, DEFAULT_GAME_SETTINGS.timeControl.incrementMs);
-  return { size, timeControl: { mainTimeMs, incrementMs } };
+  const handicap = (HANDICAP_CHOICES as readonly unknown[]).includes(s.handicap) ? (s.handicap as HandicapCount) : undefined;
+  return { size, timeControl: { mainTimeMs, incrementMs }, handicap };
 }
 
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {

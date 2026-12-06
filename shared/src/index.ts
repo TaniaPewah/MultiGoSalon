@@ -20,9 +20,16 @@ export const TIME_CONTROL_PRESETS: { id: string; label: string; control: TimeCon
   { id: 'long', label: 'Long · 15 min + 15s', control: { mainTimeMs: 900_000, incrementMs: 15_000 } },
 ];
 
+/** 0 is an even game; 1 is not offered (no komi rule fits it), 2 to 9 place stones. */
+export type HandicapCount = 0 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+
+export const HANDICAP_CHOICES: HandicapCount[] = [0, 2, 3, 4, 5, 6, 7, 8, 9];
+
 export interface GameSettings {
   size: BoardSize;
   timeControl: TimeControl;
+  /** Absent means an even game. Only the Find game queue offers handicaps; salon tables stay even. */
+  handicap?: HandicapCount;
 }
 
 export const DEFAULT_GAME_SETTINGS: GameSettings = {
