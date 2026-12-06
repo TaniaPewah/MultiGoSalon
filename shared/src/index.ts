@@ -195,6 +195,7 @@ export interface ClientToServerEvents {
   'practice:move': (payload: { x: number; y: number }) => void;
   'practice:reset': () => void;
   'practice:stop': () => void;
+  'bot:start': (payload: { settings: GameSettings }) => void;
 }
 
 /** EGF-style scale: 100 rating points per rank, 2100 = 1 dan. */

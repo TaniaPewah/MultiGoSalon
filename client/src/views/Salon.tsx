@@ -75,6 +75,10 @@ export function SalonView() {
     const control = TIME_CONTROL_PRESETS.find((p) => p.id === preset)?.control ?? TIME_CONTROL_PRESETS[1].control;
     actions.joinQueue({ size, timeControl: control });
   };
+  const findBotGame = () => {
+    const control = TIME_CONTROL_PRESETS.find((p) => p.id === preset)?.control ?? TIME_CONTROL_PRESETS[1].control;
+    actions.startBot({ size, timeControl: control });
+  };
 
   const others = salon.players.filter((p) => p.id !== me.id);
 
@@ -125,6 +129,9 @@ export function SalonView() {
           )}
           <button className="btn btn--ghost" onClick={actions.openPractice} data-testid="practice-button">
             Practice
+          </button>
+          <button className="btn btn--secondary" onClick={() => findBotGame()} data-testid="bot-start">
+            Play the bot
           </button>
           <button className="btn btn--icon" onClick={toggleMute} aria-label={muted ? 'Unmute sounds' : 'Mute sounds'} title={muted ? 'Unmute' : 'Mute'}>
             {muted ? '🔇' : '🔊'}

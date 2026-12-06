@@ -1,4 +1,5 @@
 import {
+  opponentOf,
   ratingToRank,
   type Color,
   type GameSettings,
@@ -6,6 +7,7 @@ import {
   type PlayerInfo,
 } from '@multigo/shared';
 import { GoGame } from './game/GoGame.js';
+import { chooseMove, createBotPlayer, isBotPlayerId } from './game/bot.js';
 import { updateElo } from './game/rating.js';
 
 interface ManagedGame {
@@ -127,7 +129,28 @@ export class GameManager {
     } else {
       this.armTimer(game.id);
       this.events.onState(game.toState());
+      this.botReplyIfDue(game);
     }
+  }
+
+  /** The bot answers instantly once it is its turn, and yields at scoring. */
+  private botReplyIfDue(game: GoGame) {
+    const botColor = (['black', 'white'] as const).find((c) => isBotPlayerId(game.players[c].id));
+    if (!botColor) return;
+    if (game.phase === 'scoring') {
+      // The teaching partner yields: it copies the opponent's dead-stone marks when they exist.
+      const humanMarks = game.dead[opponentOf(botColor)];
+      if (humanMarks && game.dead[botColor] === null) {
+        const res = game.markDead(botColor, humanMarks);
+        if (res.ok) this.afterChange(game);
+      }
+      return;
+    }
+    if (game.phase !== 'playing' || game.turn !== botColor) return;
+    const state = game.toState();
+    const move = chooseMove(state.board, botColor, state.koPoint);
+    const res = move === 'pass' ? game.pass(botColor) : game.place(botColor, move.x, move.y);
+    if (res.ok) this.afterChange(game);
   }
 
   private armTimer(gameId: string) {
@@ -144,8 +167,25 @@ export class GameManager {
     }, delay);
   }
 
+  /** The human asks for an instant game against the bot; the human is Black. */
+  createAgainstBot(player: PlayerInfo, settings: GameSettings): GoGame {
+    const game = new GoGame({
+      id: `g${nextGameId++}`,
+      size: settings.size,
+      timeControl: settings.timeControl,
+      players: { black: { ...player }, white: { ...createBotPlayer(`bot:chameleon-${nextGameId}`) } },
+    });
+    this.games.set(game.id, { game, timer: null });
+    this.playerGame.set(player.id, game.id);
+    this.playerGame.set(game.players.white.id, game.id);
+    this.armTimer(game.id);
+    return game;
+  }
+
   private applyRatings(game: GoGame): { black: PlayerInfo; white: PlayerInfo } {
     const { black, white } = game.players;
+    // Bot games are unrated v1: nobody's rating moves.
+    if (isBotPlayerId(black.id) || isBotPlayerId(white.id)) return { black: { ...black }, white: { ...white } };
     const result = game.result;
     const scoreBlack = !result || result.winner === null ? 0.5 : result.winner === 'black' ? 1 : 0;
     const { a, b } = updateElo(black.rating, white.rating, scoreBlack);

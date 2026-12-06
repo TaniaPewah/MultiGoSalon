@@ -12,6 +12,7 @@ import {
 } from '@multigo/shared';
 import { GameManager } from './GameManager.js';
 import { Salon, sanitizeCharacter, sanitizeName } from './salon.js';
+import { isBotPlayerId } from './game/bot.js';
 import { PracticeSession } from './practice/PracticeSession.js';
 import { findProblem, problemSummaries } from './practice/problems.js';
 import type { GoGame } from './game/GoGame.js';
@@ -84,6 +85,8 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
         }
       }
       broadcastSalon();
+      // Bot games are unrated: nothing is written to the store at all.
+      if (isBotPlayerId(game.players.black.id) || isBotPlayerId(game.players.white.id)) return;
       store?.finish(game.toState(), updated);
     },
   });
@@ -424,6 +427,26 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
       session.practice = null;
       if (salon.get(id)?.status === 'practice') salon.setStatus(id, 'idle');
       broadcastSalon();
+    });
+
+    socket.on('bot:start', ({ settings }) => {
+      const session = requireSession();
+      const id = requirePlayerId();
+      if (!session || !id) return;
+      if (games.gameOf(id)) return; // one live game per player, bot or human
+      // A queued player leaves matchmaking before their bot game begins.
+      removeFromQueue(id);
+      socket.emit('queue:status', { queued: false, waiting: queue.length });
+      const game = games.createAgainstBot(session.player, sanitizeSettings(settings));
+      const table = salon.findFreeTable(settings);
+      if (table) {
+        salon.bindGame(table.id, game.id);
+        salon.setStatus(id, 'playing');
+      }
+      broadcastSalon();
+      socket.join(roomOf(game.id));
+      // The full snapshot includes whatever the bot already answered (a handicap would apply).
+      socket.emit('game:start', game.toState());
     });
 
     socket.on('disconnect', () => {
