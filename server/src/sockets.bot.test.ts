@@ -117,6 +117,29 @@ describe('a solo game against the bot', () => {
     expect(rejoin.player.rating).toBe(1500);
   });
 
+  it('evicts a queued player before their bot game, so matchmaking cannot pair the phantom', async () => {
+    const port = await boot();
+    const human = connect(port);
+    const second = connect(port);
+    await join(human, 'Solo', humanId);
+    await join(second, 'Striker', '22222222-2222-4222-8222-222222222222');
+
+    // The human queues, then switches to the bot.
+    human.emit('queue:join', { size: 9, timeControl: { mainTimeMs: 60_000, incrementMs: 5_000 } });
+    const started = onceEvent(human, 'game:start');
+    human.emit('bot:start', { settings: { size: 9, timeControl: { mainTimeMs: 60_000, incrementMs: 5_000 } } });
+    const game = (await started) as GameState;
+
+    // The second arrival now queues: the human is gone from matchmaking, so no pairing game starts.
+    await second.emit('queue:join', { size: 9, timeControl: { mainTimeMs: 60_000, incrementMs: 5_000 } });
+    const queueStatus = await onceEvent(second, 'queue:status');
+    expect(queueStatus).toMatchObject({ queued: true, waiting: 1 });
+    // The human's bot game is the live one: moves work, nothing re-paired.
+    const afterMove = onceEvent(human, 'game:state');
+    human.emit('game:place', { gameId: game.id, x: 4, y: 4 });
+    expect(((await afterMove) as GameState).turn).toBe('white');
+  });
+
   it('binds the bot game to a free table and marks it live', async () => {
     const port = await boot();
     const human = connect(port);

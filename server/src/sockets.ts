@@ -434,6 +434,9 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
       const id = requirePlayerId();
       if (!session || !id) return;
       if (games.gameOf(id)) return; // one live game per player, bot or human
+      // A queued player leaves matchmaking before their bot game begins.
+      removeFromQueue(id);
+      socket.emit('queue:status', { queued: false, waiting: queue.length });
       const game = games.createAgainstBot(session.player, sanitizeSettings(settings));
       const table = salon.findFreeTable(settings);
       if (table) {
