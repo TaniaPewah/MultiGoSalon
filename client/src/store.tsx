@@ -48,6 +48,7 @@ interface Store {
     stand: () => void;
     joinQueue: (settings: GameSettings) => void;
     leaveQueue: () => void;
+    startBot: (settings: GameSettings) => void;
     place: (x: number, y: number) => void;
     pass: () => void;
     resign: () => void;
@@ -287,6 +288,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       joinQueue: (settings) => {
         if (!socket.connected) return;
         socket.emit('queue:join', settings);
+      },
+      startBot: (settings) => {
+        if (!socket.connected) return;
+        socket.emit('bot:start', { settings });
       },
       leaveQueue: () => {
         if (!socket.connected) return;
