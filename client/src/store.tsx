@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {
   Character,
+  GameChatMessage,
   GameError,
   GameSettings,
   GameState,
@@ -36,6 +37,7 @@ interface Store {
   game: TimedGameState | null;
   practice: PracticeState | null;
   problems: TsumegoSummary[];
+  chatLog: GameChatMessage[];
   toasts: Toast[];
   /** Epoch ms when the server grace hold ends, or null while the socket is up. */
   reconnectUntil: number | null;
@@ -47,6 +49,7 @@ interface Store {
     sit: (tableId: string, seat: 0 | 1) => void;
     stand: () => void;
     joinQueue: (settings: GameSettings) => void;
+    chat: (gameId: string, text: string) => void;
     leaveQueue: () => void;
     place: (x: number, y: number) => void;
     pass: () => void;
@@ -109,6 +112,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState({ queued: false, waiting: 0 });
   const [game, setGame] = useState<TimedGameState | null>(null);
   const [practice, setPractice] = useState<PracticeState | null>(null);
+  const [chatLog, setChatLog] = useState<GameChatMessage[]>([]);
   const [problems, setProblems] = useState<TsumegoSummary[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [reconnectUntil, setReconnectUntil] = useState<number | null>(null);
@@ -183,6 +187,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const onQueue = (status: { queued: boolean; waiting: number }) => setQueue(status);
     const onGameStart = (state: GameState) => {
       lastGameRef.current = state;
+      setChatLog([]);
       setGame({ state, receivedAt: Date.now() });
       setQueue({ queued: false, waiting: 0 });
       setView('game');
@@ -198,6 +203,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setGame({ state, receivedAt: Date.now() });
     };
     const onGameError = (err: GameError) => pushToast(err.message);
+    const onChat = (payload: { gameId: string; message: GameChatMessage }) => {
+      if (lastGameRef.current?.id !== payload.gameId) return;
+      setChatLog((log) => (log.some((m) => m.at === payload.message.at && m.playerId === payload.message.playerId) ? log : [...log, payload.message]));
+    };
     const onPracticeList = (list: TsumegoSummary[]) => setProblems(list);
     const onPracticeState = (state: PracticeState) => {
       const prev = lastPracticeRef.current;
@@ -225,6 +234,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     socket.on('game:start', onGameStart);
     socket.on('game:state', onGameState);
     socket.on('game:error', onGameError);
+    socket.on('game:chat', onChat);
     socket.on('practice:list', onPracticeList);
     socket.on('practice:state', onPracticeState);
     socket.on('practice:error', onPracticeError);
@@ -251,6 +261,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       socket.off('game:start', onGameStart);
       socket.off('game:state', onGameState);
       socket.off('game:error', onGameError);
+      socket.off('game:chat', onChat);
       socket.off('practice:list', onPracticeList);
       socket.off('practice:state', onPracticeState);
       socket.off('practice:error', onPracticeError);
@@ -287,6 +298,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       joinQueue: (settings) => {
         if (!socket.connected) return;
         socket.emit('queue:join', settings);
+      },
+      chat: (gameId, text) => {
+        if (!socket.connected || !text.trim()) return;
+        socket.emit('game:chat', { gameId, text });
       },
       leaveQueue: () => {
         if (!socket.connected) return;
@@ -354,7 +369,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [me],
   );
 
-  const value: Store = { view, connected, me, salon, queue, game, practice, problems, toasts, reconnectUntil, restarted, actions };
+  const value: Store = { view, connected, me, salon, queue, game, practice, problems, chatLog, toasts, reconnectUntil, restarted, actions };
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 

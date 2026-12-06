@@ -42,6 +42,14 @@ export interface ClockState {
 
 export type GamePhase = 'playing' | 'scoring' | 'finished';
 
+/** One chat line inside the live game room. Names come from the server session. */
+export interface GameChatMessage {
+  playerId: string;
+  name: string;
+  text: string;
+  at: number;
+}
+
 export type GameEndReason = 'resign' | 'timeout' | 'score' | 'repetition' | 'abandon';
 
 export interface ScoreBreakdown {
@@ -157,6 +165,8 @@ export interface GameError {
     | 'game-over'
     | 'not-in-game'
     | 'not-found'
+    | 'chat-empty'
+    | 'chat-too-long'
     | 'invalid';
   message: string;
 }
@@ -172,6 +182,7 @@ export interface ServerToClientEvents {
   'game:start': (state: GameState) => void;
   'game:state': (state: GameState) => void;
   'game:error': (error: GameError) => void;
+  'game:chat': (payload: { gameId: string; message: GameChatMessage }) => void;
   'practice:list': (problems: TsumegoSummary[]) => void;
   'practice:state': (state: PracticeState) => void;
   'practice:error': (error: GameError) => void;
@@ -188,6 +199,7 @@ export interface ClientToServerEvents {
   'game:pass': (payload: { gameId: string }) => void;
   'game:dead': (payload: { gameId: string; points: Vertex[] }) => void;
   'game:resign': (payload: { gameId: string }) => void;
+  'game:chat': (payload: { gameId: string; text: string }) => void;
   'game:leave': (payload: { gameId: string }) => void;
   'game:unwatch': (payload: { gameId: string }) => void;
   'practice:list': () => void;

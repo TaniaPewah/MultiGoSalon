@@ -6,7 +6,8 @@ import { GoBoard } from '../components/GoBoard';
 import { useStore, type TimedGameState } from '../store';
 
 export function GameView() {
-  const { me, game, actions, connected } = useStore();
+  const { me, game, actions, connected, chatLog } = useStore();
+  const [chatText, setChatText] = useState('');
   const [confirmResign, setConfirmResign] = useState(false);
   const [draftDead, setDraftDead] = useState<Vertex[]>([]);
   const [koNote, setKoNote] = useState('');
@@ -95,6 +96,34 @@ export function GameView() {
         </div>
 
         <PlayerCard game={game} color={perspective} meId={me.id} position="bottom" />
+
+        <section className="game__chat" data-testid="game-chat" aria-label="Game chat">
+          <ul className="game__chatlog">
+            {chatLog.map((m, i) => (
+              <li key={i} className={m.playerId === me.id ? 'mine' : ''}>
+                <strong>{m.name}</strong> <span>{m.text}</span>
+              </li>
+            ))}
+            {chatLog.length === 0 && <li className="muted quiet">No messages yet — say hello.</li>}
+          </ul>
+          <div className="game__chatinput">
+            <input
+              value={chatText}
+              onChange={(e) => setChatText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && chatText.trim()) {
+                  actions.chat(game.state.id, chatText);
+                  setChatText('');
+                }
+              }}
+              placeholder={isSpectator ? 'Chat is read-only for spectators' : 'Say something… (Enter to send)'}
+              disabled={isSpectator}
+              maxLength={200}
+              aria-label="Chat message"
+              data-testid="chat-input"
+            />
+          </div>
+        </section>
 
         <div className="game__controls">
           {state.phase === 'scoring' && myColor ? (
