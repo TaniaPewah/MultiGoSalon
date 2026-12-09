@@ -8,10 +8,9 @@ export function PracticeView() {
   const { me, problems, practice, actions } = useStore();
   const listRef = useRef<HTMLOListElement>(null);
   const [solvedIds, setSolvedIds] = useState<string[]>([]);
-  const currentIndex = practice ? problems.findIndex((p) => p.id === practice.problemId) : -1;
-  const next = currentIndex >= 0 && currentIndex < problems.length - 1 ? problems[currentIndex + 1] : null;
   const nextUnsolved = problems.findIndex((p) => !solvedIds.includes(p.id));
   const standingIndex = nextUnsolved === -1 ? Math.max(problems.length - 1, 0) : nextUnsolved;
+  const solved = practice?.status === 'solved';
 
   useEffect(() => {
     if (practice?.status !== 'solved') return;
@@ -25,7 +24,7 @@ export function PracticeView() {
     const listTop = list.getBoundingClientRect().top;
     const activeTop = active.getBoundingClientRect().top;
     list.scrollTop += activeTop - listTop - list.clientHeight / 2 + active.clientHeight / 2;
-  }, [practice?.problemId]);
+  }, [practice?.problemId, solved]);
 
   return (
     <main className="practice">
@@ -47,11 +46,11 @@ export function PracticeView() {
           <ol className="path" ref={listRef}>
             {problems.map((p, i) => {
               const playable = i === nextUnsolved;
-              const solved = solvedIds.includes(p.id);
+              const isSolved = solvedIds.includes(p.id);
               return (
                 <li key={p.id} className="path__stop">
                   <button
-                    className={['path__node', playable ? 'problem--active' : '', solved ? 'path__node--solved' : ''].join(' ')}
+                    className={['path__node', playable ? 'problem--active' : '', isSolved ? 'path__node--solved' : ''].join(' ')}
                     onClick={() => {
                       if (playable) actions.startProblem(p.id);
                     }}
@@ -69,7 +68,7 @@ export function PracticeView() {
         </aside>
 
         <div className="practice__board">
-          {practice ? (
+          {practice && practice.status !== 'solved' ? (
             <>
               <div className="practice__header">
                 <h2>{practice.title}</h2>
@@ -86,24 +85,24 @@ export function PracticeView() {
               </div>
               <div className="practice__answer">
                 <div className={`practice__message practice__message--${practice.status}`} data-testid="practice-message" aria-live="polite">
-                  {practice.status === 'solved' && <strong>Correct! </strong>}
                   {practice.status === 'failed' && <strong>Not quite. </strong>}
                   {practice.message}
                 </div>
                 <button className="btn btn--secondary" onClick={actions.resetProblem} data-testid="practice-reset">
                   Reset
                 </button>
-                {next && nextUnsolved === currentIndex + 1 && (
-                  <button className="btn btn--primary practice__next" onClick={() => actions.startProblem(next.id)} data-testid="practice-next">
-                    Next problem →
-                  </button>
-                )}
               </div>
             </>
           ) : (
             <div className="practice__empty">
+              {solved ? (
+                <p className="practice__congrats" data-testid="practice-solved-return">
+                  <strong>Correct! </strong>
+                  {practice?.message}
+                </p>
+              ) : null}
               <h2>Pick a problem</h2>
-              <p className="muted">Choose one from the list to start. Click an intersection to play your answer; the server checks it and answers for White.</p>
+              <p className="muted">Choose one from the list to start. Click an intersection to play your answer; the server checks it and answers for White. Solved nodes are filled on the path.</p>
             </div>
           )}
         </div>
