@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
+import { clickPoint } from './helpers.ts';
 
 const ARTIFACTS = 'tests/artifacts';
 
@@ -11,21 +12,6 @@ async function enter(page: Page, name: string) {
   await expect(page.getByTestId('me-chip')).toContainText(name);
 }
 
-async function clickPoint(page: Page, x: number, y: number, size: number, flipped: boolean) {
-  const board = page.getByTestId('go-board');
-  const box = await board.boundingBox();
-  if (!box) throw new Error('board has no box');
-  const margin = 0.7;
-  const extent = size - 1 + margin * 2;
-  const dx = flipped ? size - 1 - x : x;
-  const dy = flipped ? size - 1 - y : y;
-  await board.click({
-    position: {
-      x: ((dx + margin) / extent) * box.width,
-      y: ((dy + margin) / extent) * box.height,
-    },
-  });
-}
 
 test('six player phases through salon, game, and practice', async ({ browser }) => {
   await mkdir(ARTIFACTS, { recursive: true });
@@ -74,7 +60,9 @@ test('six player phases through salon, game, and practice', async ({ browser }) 
   await aki.getByTestId('practice-button').click();
   await aki.getByTestId('problem-first-capture').click();
   await clickPoint(aki, 4, 5, 9, false);
-  await expect(aki.getByTestId('practice-message')).toContainText('Correct');
+  // A solve returns to the path: the confirmation shows in the board's place and the board leaves.
+  await expect(aki.getByTestId('practice-solved-return')).toContainText('Correct');
+  await expect(aki.getByTestId('go-board')).toHaveCount(0);
   await aki.screenshot({ path: `${ARTIFACTS}/phase-6-practice.png` });
 
   const video = aki.video();
