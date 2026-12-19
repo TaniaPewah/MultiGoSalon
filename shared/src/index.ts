@@ -172,7 +172,7 @@ export interface ServerToClientEvents {
   'game:start': (state: GameState) => void;
   'game:state': (state: GameState) => void;
   'game:error': (error: GameError) => void;
-  'practice:list': (problems: TsumegoSummary[]) => void;
+  'practice:list': (payload: { problems: TsumegoSummary[]; solvedProblemIds: string[] }) => void;
   'practice:state': (state: PracticeState) => void;
   'practice:error': (error: GameError) => void;
 }

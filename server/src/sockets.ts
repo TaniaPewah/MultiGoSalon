@@ -222,6 +222,7 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
         };
         profiles.set(playerId, existing.player);
         salon.updateInfo(existing.player);
+        store?.recordPlayer(playerId, existing.player.name, existing.player.character);
         const resume = resumeFor(socket, playerId, existing);
         socket.emit('session:ready', { player: existing.player, resume, reconnectGraceMs, serverId });
         broadcastSalon();
@@ -241,6 +242,7 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
         rank: prior?.rank ?? stored?.rank ?? ratingToRank(STARTING_RATING),
       };
       profiles.set(playerId, player);
+      store?.recordPlayer(playerId, player.name, player.character);
       const session: Session = {
         player,
         practice: null,
@@ -387,7 +389,8 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
     });
 
     socket.on('practice:list', () => {
-      socket.emit('practice:list', problemSummaries());
+      const id = requirePlayerId();
+      socket.emit('practice:list', { problems: problemSummaries(), solvedProblemIds: id ? (store?.progressFor(id) ?? []) : [] });
     });
 
     socket.on('practice:start', ({ problemId }) => {
@@ -408,9 +411,12 @@ export function registerSockets(io: IO, opts?: { reconnectGraceMs?: number; stor
     socket.on('practice:move', ({ x, y }) => {
       const session = requireSession();
       if (!session?.practice) return;
+      const id = requirePlayerId();
       const res = session.practice.move(Number(x), Number(y));
       if (!res.ok) socket.emit('practice:error', res.error);
-      socket.emit('practice:state', session.practice.toState());
+      const state = session.practice.toState();
+      if (res.ok && state.status === 'solved' && id) store?.mergeProgress(id, [state.problemId]);
+      socket.emit('practice:state', state);
     });
 
     socket.on('practice:reset', () => {
